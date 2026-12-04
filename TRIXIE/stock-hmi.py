@@ -674,6 +674,7 @@ def provision() -> None:
     configure_sudo_access()
     configure_touchscreen_udev()
     configure_boot(app_dir)
+    run([command_path("python3"), str(bundle_directory() / "install_hmi_network.py"), "--install"])
     configure_legacy_user_cleanup()
 
     marker_dir = Path("/var/lib/hpc-hmi")
