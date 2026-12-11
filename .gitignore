@@ -8,3 +8,8 @@ __pycache__/
 scratch/
 test/
 
+# ignore Latex artifacts
+*.aux
+*.log
+*.out
+*.synctex.gz
