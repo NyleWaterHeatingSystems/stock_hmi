@@ -1,38 +1,44 @@
-v2.0.20 (2026-12-01)
+v2.0.22 (2026-12-09)
 
-Supported units: E180 and C90A build, and pass the control simulator tests. Tested on one unit as v2.0.19-RC1/RC2
-(USB-free update over SSH, control and iot flashed); the OPSS and LWT changes not yet exercised on hardware.
+Supported units: all (C90A, E180; a C185A gets C90A's factory configuration on a config reset). Control, iot and HMI
+must all run v2.0.22-RC1 or later (see Breaking below).
 
-Summary: The v2.0.19 release candidates (RC1, RC2) as a release.
-Control: the oil pressure safety switch (OPSS, E180) is checked only once the compressor has run for 120 s
-(fault_oil_switch_start_delay_ms, was 10 s), then trips after 5 s of low oil. It is a saved setting: a unit that
-already has saved settings keeps 10 s until fault_oil_switch_start_delay_ms is set to 120000 and saved
-(nv_data_save), or the unit's config is reset. The ambient cap on the LWT target now lifts again when the ambient
-warms up, and enable_lwt_limiting turns the cap off (on for the C90A, off for the E180 after a config reset).
-Phase C voltage filtering used phase B's value.
-HMI: no startup splash screen; in MCP6 the main button stops the unit as well as raising Local Stop, and runs it
-when MCP control is disabled.
-HMI setup: hpc-gateway-ports forwards 5324/5325 to the HPC on every HMI address (run hpc-gateway-ports.sh install on
-a provisioned unit to get it). New: hmi_provisioning/hpc-ssh-update.py installs a release or a local build over
-SSH, asking for the password once (HOWTO 3.4).
-Flash control and iot with this release.
+Tested on: Bookworm (golden image, Debian 12). The release candidates were tested on a physical unit on Bookworm;
+the changes since v2.0.22-RC2 listed below have been tested in CI and the simulators (control state tests and
+end-to-end), not yet on a physical unit. This is the last release tested on Bookworm: later releases are tested on
+the Trixie golden image.
 
-Changes since v2.0.18 (v2.0.19-RC1 and RC2 included):
-- [UPDATE] Version 2.0.20 (51d0484a)
-- [DOCS] Alarm summary: OPSS start delay is 120 s (f162df29)
-- Raise OPSS start delay to 120 s (b6e009b6)
-- [UPDATE] HMI: hpc-ssh-update.py asks for the SSH password once (8e60c6b1)
-- [UPDATE] Version 2.0.19 (ae98eef6)
-- [DOCS] MCP 1.406.04 project files and findings; registers the HMI writes to the MCP (097ea74f)
-- [FEATURE] HMI: install a release or a local build over SSH (hpc-ssh-update.py) (c6e0e1d2)
-- [FIX] Control: the LWT ambient cap follows the ambient both ways; enable_lwt_limiting (598fa4c5)
-- [UPDATE] HMI: in MCP6 the main button also drives the cycle bit (e083fcb0)
-- added more unit test to improved code coverage (e6fb217f)
-- bug fix (51f8fbaa): control power.c, phase C voltage filter used phase B
-- wip (cb4a8b0f): release_documentation/ Word documents
-- [TEST] Control state tests: one test per alarm bit (d8a34b08)
-- [FEATURE] Docs: generate the alarms document's bit table from the code (3c610c57)
-- [UPDATE] HMI: remove the startup splash screen; start straight on Home (ba0c8436)
-- [FEATURE] HMI: HPC gateway ports answer on every HMI address, not just MCP (f0b5273e)
-- wip (57799f08): iot dependencies.lock (since reverted to ESP-IDF 5.4.3)
-- [TEST] Control state tests: host simulator, .ctest runner, generator, CI (bff738c1)
+Summary: The v2.0.22 release candidates as a release, plus fixes found since RC2.
+Control: the status packet's discharge_temp carries the discharge line temperature (it carried the discharge
+pressure, so the HMI's data log showed the pressure twice). config_reset on a C185A applies C185A_config_vars.h, a
+copy of C90A's for now, instead of reporting the unit type unsupported.
+HMI: the data log records the warm tank sensor as "Warm Tank Temp" in place of "Top Tank Temp" (which logged the
+board's unused tank-top input). The Config and Factory pages unlock for 8 hours, not 72, and the unlock time is no
+longer saved. Console output no longer freezes the HMI when nobody reads it (each character waited 100 s instead of
+100 ms when the output buffer was full).
+HMI setup: the USB kit bundles the Bookworm packages again (main briefly pointed it at the Trixie packages, which
+don't install on Bookworm). /etc/hpc-release records the OS codename (HPC_OS). make-usb-kit.py and hpc-ssh-update.py
+take --release testing (hpc-releases/TESTING); hpc-ssh-update.py asks for the SSH password once. Release manifests
+record the OS a release is built for and tested on ("os").
+
+Breaking: unchanged from v2.0.22-RC1: the firmware version word carries the RC number, so update control, iot and
+HMI together when coming from before v2.0.22-RC1. Data logs name the warm tank column "Warm Tank Temp";
+e2e/replay_log.py reads logs from before and after.
+
+Binaries: built 2026-12-09 from d5ef1f09 (main), the commit tagged v2.0.22.
+
+Changes since v2.0.22-RC2:
+- [BUG FIX] e2e: HMI log tests on CI (user namespaces) (d5ef1f09)
+- [UPDATE] Release documentation to 2.0.22 (29814ada)
+- [UPDATE] POM for the E180, with screenshots from the e2e simulators (c7d3b8a7)
+- [BUG FIX] Data log temperatures and the 8-hour password unlock (11b5d08d)
+- [FEATURE] Record the OS a release is built for and tested on, and each unit's OS (44d0ce86)
+- [BUG FIX] USB kit: bundle the Bookworm packages again (1db41fcf)
+- [UPDATE] Control: C185A factory config, a copy of C90A's for now (382ffbd6)
+- [UPDATE] Version 2.0.22 (f4a59035)
+- e2e: tests with the real MCP-LA controller, also in CI (29dd0a38)
+- HMI: console output no longer blocks 100 s per character when full (90721394)
+- Docs: update release documentation to 2.0.22-RC2 (a096eb3d)
+- make usb for trixie (ad2edce4)
+- [UPDATE] hpc-ssh-update: ask for the HMI password once (0ac1184c)
+- [FEATURE] Releases: TESTING pointer for release candidates (b7d66871)

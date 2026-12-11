@@ -1,11 +1,12 @@
 {
-  "release_version": "v2.0.20",
-  "release_datetime": "2026-12-01T18:53:27Z",
-  "source_repo": "git@github.com:NyleWaterHeatingSystems/HPC_Firmware.git",
-  "source_commit": "51d0484a421a97638b4305ed57f6730d66968ef8",
+  "release_version": "v2.0.22",
+  "release_datetime": "2026-12-09T13:32:24Z",
+  "source_repo": "git@github-nyle:NyleWaterHeatingSystems/HPC_Firmware.git",
+  "source_commit": "d5ef1f09d84b3590630af4636bd0f016c52c53f2",
   "source_branch": "main",
-  "source_tag": "v2.0.20",
+  "source_tag": "v2.0.22",
   "requires_setup": null,
+  "os": {"target": "bookworm", "tested_on": {"os": "bookworm", "image": null}},
   "breaking_changes": [
     {
       "since": "v2.0.11-RC1",
@@ -84,13 +85,19 @@
       "kind": "warning",
       "area": "setup",
       "text": "USB updates now read hpc-releases/. A panel set up with an older kit reads only releases/ until a current kit is run on it."
+    },
+    {
+      "since": "v2.0.22-RC1",
+      "kind": "warning",
+      "area": "firmware",
+      "text": "Firmware version word changed to carry the RC number: control, iot and HMI must all run v2.0.22-RC1 or later."
     }
   ],
   "debs": null,
   "components": {
     "hmi": {
-      "file": "hmi_v2.0.20.bin",
-      "sha256": "9537b2f54f1245ea9cd5afb95ea273b096654b80016327923fac5fa35057dc5a"
+      "file": "hmi_v2.0.22.bin",
+      "sha256": "a534b6a02284e9a39fae5bbbc4afa32b04eaf1a35a0ea71d9eb27ea72d9ef3bd"
     },
     "hmi_service": {
       "file": "hmi.service",
@@ -105,12 +112,12 @@
       "sha256": "bbe5e4fa300efcc87a603e8f2caae1946332356d51eece21222f3fa83ad40c50"
     },
     "iot": {
-      "file": "iot_v2.0.20.bin",
-      "sha256": "092f53330ee2e0e297f7ae72ffcb13f60007a99363db9e2ec187630121f9c24a"
+      "file": "iot_v2.0.22.bin",
+      "sha256": "58fe2f2b9c9325a0ac67b840cd1000b31d249275869f6ecf653b9a702b081c50"
     },
     "control": {
-      "file": "control_v2.0.20.bin",
-      "sha256": "839286faf4abca159b2abf334003d3d32861694ca4e32d59fb777cb09245e018"
+      "file": "control_v2.0.22.bin",
+      "sha256": "b2364c6766de292fea178e8569f5b40cdcfb2b666030b037fa8bb0594a1537bf"
     },
     "assets": {
       "dir": "assets",
