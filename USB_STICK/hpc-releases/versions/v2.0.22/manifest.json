@@ -109,7 +109,7 @@
     },
     "updater": {
       "file": "hpc-usb-update.py",
-      "sha256": "bbe5e4fa300efcc87a603e8f2caae1946332356d51eece21222f3fa83ad40c50"
+      "sha256": "7f78e8f3fb4bbacffcc13c4328a7000ab6d188fb3b6420b0d921020705119fc7"
     },
     "iot": {
       "file": "iot_v2.0.22.bin",

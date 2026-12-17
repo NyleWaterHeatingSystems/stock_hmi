@@ -1,79 +1,106 @@
 ## Stock HMI Provisioner for the EDATEC ED-HMI2220-070C
-- IMGAGE moved to HPC_Firmware/hmi_provisioning/images/OS_img
-- WIP in: HPC_Firmware/hmi_provisioning/
-- provissional tool now mangaged in main repo
-- Included image publicly available for OEM EDATEC support. 
 
+This USB kit turns a stock EDATEC ED-HMI2220-070C (Debian 13 Trixie, arm64) into
+an HPC HMI. It needs no input: copy the kit to a USB stick, plug it into the HMI,
+and run `stock-hmi.py`.
 
-## Overview
+## Usage
 
-This package provisions a stock EDATEC ED-HMI2220-070C for use as an HPC HMI.
-Load the package to a stock EDATEC OS installation, then run the provisioning
-script. The script configures the operating system, user account, application,
-and startup services.
+1. Copy the contents of `USB_STICK/` to the root of a USB stick.
+2. Insert the stick into the HMI.
+3. Run `stock-hmi.py` (double-click it on the HMI desktop).
+
+The script opens its own terminal, re-runs itself as root through passwordless
+`sudo`, installs everything, and reboots the HMI. After the reboot the HPC GUI
+loads.
 
 ## Package structure
 
 ```text
-USB_ROOT/
-├── bin
-│   ├── assets
-│   ├── HPC_LinuxGUI
-│   └── settings.txt
-├── debs
-|    ├── iptables_1.8.11-2_arm64.deb
-|    ├── libip6tc-dev_1.8.11-2_arm64.deb
-|    ├── libpaho-mqtt-dev_1.3.14-2_arm64.deb
-|    └── libx11-dev_2%3a1.8.12-1_arm64.deb
-|
-└── stock-hmi
+USB_STICK/
+├── BREAKING_CHANGES.json
+├── HPC_HMI_Provissioning.pdf
+├── hpc-releases
+│   ├── CURRENT
+│   └── versions
+│       └── v2.0.22
+├── PROVISIONING
+│   ├── debs
+│   │   ├── iptables_1.8.11-2_arm64.deb
+│   │   ├── libip4tc2_1.8.11-2_arm64.deb
+│   │   ├── libip6tc2_1.8.11-2_arm64.deb
+│   │   └── libpaho-mqtt1.3_1.3.14-2_arm64.deb
+│   ├── hpc-gateway-ports.sh
+│   └── install_hmi_network.py
+└── stock-hmi.py
 ```
 
-The `bin` directory must contain the precompiled `HPC_LinuxGUI` executable, its
-complete `assets` directory
+| Path | Purpose |
+| --- | --- |
+| `stock-hmi.py` | The installer, and the only thing to run. |
+| `BREAKING_CHANGES.json` | Changes that break things between releases. Installed on the HMI for the USB updater, which uses it to warn about them. |
+| `HPC_HMI_Provissioning.pdf` | Provisioning instructions. |
+| `hpc-releases/` | The HMI release, laid out as in the hpc-releases repo. `CURRENT` names the folder in `versions/` to install. Each version folder has the app (`hmi_<release>.bin`), `assets/`, `manifest.json`, `hmi.service`, `hmi-networkmanager.rules`, `hpc-usb-update.py`, and the control/iot firmware. Don't rename this folder: the HMI's USB updater looks for it by name. |
+| `PROVISIONING/debs/` | Offline Trixie arm64 packages that get installed. |
+| `PROVISIONING/install_hmi_network.py` | Sets up the three NetworkManager profiles. |
+| `PROVISIONING/hpc-gateway-ports.sh` | Exposes the HPC's variable proxies for hpc-gateway. |
 
-The `debs` folder must contain required TRIXIE deb packages
+## What the installer does
 
-## Usage
+Before it changes anything, the installer checks that:
 
-Run the provisioner by double clicking `stock-hmi.py`
-the provissioning script will find the bin, and debs folders and install the package constituents. 
+- the HMI runs Trixie
+- every `.deb` in `PROVISIONING/debs/` is a known Trixie build (SHA-256)
+- the release files match the SHA-256 checksums in `manifest.json`
 
+If a check fails, it stops and leaves the HMI as it was.
 
+If the checks pass, it:
 
-## Installation behavior
+- installs the packages from `PROVISIONING/debs/`
+- creates the `nwhs` user and installs the app in `/home/nwhs/hpc-hmi/bin/`
+- sets the hostname to `hpc`
+- configures the network profiles: `eth0-hpc` 192.168.0.3, `eth1-mcp` 192.168.1.2, `eth2-bms` 192.168.2.253
+- configures the gateway ports, touchscreen udev rule, sudo and polkit access
+- installs `hmi.service` and sets up a quiet boot
+- installs the USB updater
+- removes all other login users (for example `pi`) on the next boot
+- reboots
 
-The provisioner copies the application files to:
+## After provisioning
 
-```text
-/home/<user>/hpc-hmi/bin/
+A provisioned HMI offers updates from any USB stick that has an `hpc-releases/`
+folder. Some changes can only be applied with a full kit run of
+`stock-hmi.py`; `BREAKING_CHANGES.json` lists them (`"kind": "full_kit"`).
+
+## Logs
+
+- Each run writes `PROVISIONING/installation_log<date>.log` on the stick.
+- The output shown on screen during the latest run is saved to `install.log` at the stick's root.
+- The HMI keeps a copy of the log in `/var/log/hpc-stock-installer.log`.
+
+## Maintainer commands
+
+These don't need root:
+
+```bash
+python3 stock-hmi.py --update
 ```
 
-It then creates a service that automatically starts:
+Replaces `hpc-releases/` with the release named in `CURRENT` in the
+hpc-releases repo.
 
-```text
-/home/<user>/hpc-hmi/bin/HPC_LinuxGUI
-```
-at the end of the installation, the HMI will reboot, and the HPC GUI will load. 
-  
-## Building usb provissionging media
-run 
-```
-make-usb-kit.py <usb_target>
+```bash
+python3 stock-hmi.py --check-debs
 ```
 
-## Security
+Checks `PROVISIONING/debs/` against Trixie. When run on the HMI, it also checks
+versions and dependencies against the installed system.
 
-No passwords are stored in the provisioning script.  
-catagorical image verification, and checksums stored in main repo.
+To add or update a package, download the `.deb` from Debian's trixie archive and
+add its file name and SHA-256 to `TRIXIE_DEBS` in `stock-hmi.py`.
 
-## OS and glibc compatibility
+## Requirements and security
 
-`HPC_LinuxGUI` dynamically links against `libc6` (glibc), which is supplied by
-the operating system:
-
-| OS | glibc version | Application build |
-| --- | --- | --- |
-| Debian 13 (Trixie) | 2.38 | `TRIXIE/` |
-
-
+- A stock EDATEC image with a login user that has passwordless sudo (`pi` on the EDATEC image).
+- The provisioning script stores no plain-text passwords: only a salted SHA-512 hash of the `nwhs` password.

@@ -84,6 +84,10 @@ MOUNT_DIR = RUN_DIR / "mount"
 # The app takes priority: it detaches a read-only mount made here when it wants
 # the drive for logging, and the scan then carries on through the app's mount.
 APP_MOUNT_WAIT_SECONDS = 60
+# What a drive holding a release may be formatted as, tried in this order: FAT32, and exFAT, which sticks too big
+# for FAT32 come formatted as. The app mounts only FAT drives, so for an exFAT drive the wait above runs out and
+# the scan mounts it here.
+DRIVE_FILESYSTEMS = ("vfat", "exfat")
 APP_RUNNING_STATES = ("active", "activating", "reloading")
 # How long the new app must stay up without systemd restarting it.
 HEALTH_CHECK_SECONDS = 30
@@ -296,14 +300,17 @@ def mount_drive(device: Path) -> tuple[Path | None, bool]:
     if mount_point is not None:
         return mount_point, False
     MOUNT_DIR.mkdir(parents=True, exist_ok=True)
-    result = run(
-        ["mount", "-t", "vfat", "-o", "ro,nosuid,nodev,noexec", str(device), str(MOUNT_DIR)],
-        check=False,
-    )
-    if result.returncode != 0:
-        logging.info("Cannot mount %s: %s", device, result.stderr.strip())
-        return None, False
-    return MOUNT_DIR, True
+    errors = []
+    for fs_type in DRIVE_FILESYSTEMS:
+        result = run(
+            ["mount", "-t", fs_type, "-o", "ro,nosuid,nodev,noexec", str(device), str(MOUNT_DIR)],
+            check=False,
+        )
+        if result.returncode == 0:
+            return MOUNT_DIR, True
+        errors.append(f"{fs_type}: {result.stderr.strip()}")
+    logging.info("Cannot mount %s: %s", device, "; ".join(errors))
+    return None, False
 
 
 def clear_stage() -> None:
