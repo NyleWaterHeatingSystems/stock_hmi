@@ -1,0 +1,108 @@
+{
+  "about": [
+    "Changes that break something when the HMI moves between releases, in either direction. Every release's",
+    "manifest carries this whole list (tools/create_release.sh), and USB kits install it on the panel, so the USB",
+    "updater can warn about changes made after the release it is installing. Add an entry with the change, in the",
+    "commit that makes it: since is the first release that has it (the next release name, e.g. v2.0.13-RC1).",
+    "kind: full_kit when an update drive must refuse to cross it (only a full USB kit can), warning otherwise.",
+    "area: firmware, log_drive, gateway, settings, bms, setup. text: shown on the panel, at most 140 characters."
+  ],
+  "changes": [
+    {
+      "since": "v2.0.11-RC1",
+      "kind": "full_kit",
+      "area": "setup",
+      "text": "Network changed from br0 to one fixed address per port, which only stock-hmi.py sets up."
+    },
+    {
+      "since": "v2.0.11-RC2",
+      "kind": "full_kit",
+      "area": "setup",
+      "text": "Apps before v2.0.11-RC2 can't install from a USB drive, so the panel couldn't be updated again from one."
+    },
+    {
+      "since": "v2.0.11-RC2",
+      "kind": "warning",
+      "area": "firmware",
+      "text": "Status packet and alarm bits changed: control and iot must run firmware from the same side of v2.0.11-RC2."
+    },
+    {
+      "since": "v2.0.11-RC2",
+      "kind": "warning",
+      "area": "gateway",
+      "text": "HMI variable table changed: regenerate hpc-gateway's conf with --remap, or it reads the wrong values."
+    },
+    {
+      "since": "v2.0.12-RC1",
+      "kind": "warning",
+      "area": "log_drive",
+      "text": "Log drive format changed: log drives must be re-provisioned on the Diagnostic page, which erases them."
+    },
+    {
+      "since": "v2.0.12-RC1",
+      "kind": "warning",
+      "area": "gateway",
+      "text": "HMI variable table changed: regenerate hpc-gateway's conf with --remap, or it reads the wrong values."
+    },
+    {
+      "since": "v2.0.13-RC1",
+      "kind": "warning",
+      "area": "firmware",
+      "text": "HMI-HPC packets changed: control and iot must run firmware from the same side of v2.0.13, or the HMI can't reach the HPC."
+    },
+    {
+      "since": "v2.0.13-RC1",
+      "kind": "warning",
+      "area": "gateway",
+      "text": "HMI variable table changed: regenerate hpc-gateway's conf with --remap, or it reads the wrong values."
+    },
+    {
+      "since": "v2.0.16",
+      "kind": "warning",
+      "area": "bms",
+      "text": "BMS Modbus registers and BACnet AI numbers changed: load FieldServer profile 8.00aA and remap the BMS points."
+    },
+    {
+      "since": "v2.0.16",
+      "kind": "warning",
+      "area": "gateway",
+      "text": "HMI variable table changed: regenerate hpc-gateway's conf with --remap, or it reads the wrong values."
+    },
+    {
+      "since": "v2.0.16",
+      "kind": "warning",
+      "area": "firmware",
+      "text": "Fault bits renumbered (Modbus/Defrost/Sensor Alarm removed): control and iot must run firmware from the same side of v2.0.16."
+    },
+    {
+      "since": "v2.0.17",
+      "kind": "warning",
+      "area": "gateway",
+      "text": "HMI variable table changed: regenerate hpc-gateway's conf with --remap, or it reads the wrong values."
+    },
+    {
+      "since": "v2.0.18",
+      "kind": "warning",
+      "area": "setup",
+      "text": "USB updates now read hpc-releases/. A panel set up with an older kit reads only releases/ until a current kit is run on it."
+    },
+    {
+      "since": "v2.0.22-RC1",
+      "kind": "warning",
+      "area": "firmware",
+      "text": "Firmware version word changed to carry the RC number: control, iot and HMI must all run v2.0.22-RC1 or later."
+    },
+    {
+      "since": "v2.0.23-RC1",
+      "kind": "warning",
+      "area": "firmware",
+      "text": "A newly flashed control board has no model and won't run until one is chosen on the Factory page, which older HMIs lack."
+    },
+    {
+      "since": "v2.1.0-RC1",
+      "kind": "warning",
+      "area": "firmware",
+      "text": "Control saves settings by variable ID now: control firmware older than v2.1.0-RC1 can't read them and starts from defaults."
+    }
+  ]
+}
