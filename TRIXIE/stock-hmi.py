@@ -444,6 +444,113 @@ def configure_sudo_access() -> None:
     sudoers.chmod(0o440)
     run([command_path("visudo"), "--check", "--file", str(sudoers)])
 
+def install_root_file(source: Path, destination: Path, mode: int) -> None:
+    if not source.is_file():
+        raise RuntimeError(f"Missing file in the installer: {source}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, destination)
+    os.chown(destination, 0, 0)
+    destination.chmod(mode)
+
+
+def configure_network_access() -> None:
+    """Let the app (nwhs) change NetworkManager profiles, e.g. eth1-mcp's address
+    from the unit number, without sudo. The rule ships with the release in bin/."""
+    rules_directory = Path("/etc/polkit-1/rules.d")
+    if not rules_directory.is_dir():
+        raise RuntimeError(f"polkitd is not installed (no {rules_directory})")
+    # Must sort before 49-polkit-pkla-compat.rules, whose NetworkManager policy
+    # refuses a service that has no login session. 50- was an earlier name.
+    (rules_directory / "50-hpc-hmi-networkmanager.rules").unlink(missing_ok=True)
+    install_root_file(
+        bundle_directory() / "bin" / "hmi-networkmanager.rules",
+        rules_directory / "40-hpc-hmi-networkmanager.rules",
+        0o644,
+    )
+
+
+def configure_gateway_ports() -> None:
+    """Forward UDP 5324/5325 on every HMI address to the HPC's 2324/2325, for
+    hpc-gateway. Installs a boot service; see hpc-gateway-ports.sh."""
+    script = bundle_directory() / "hpc-gateway-ports.sh"
+    if not script.is_file():
+        raise RuntimeError(f"Missing file in the installer: {script}")
+    run(["sh", str(script), "install"])
+
+
+def configure_usb_update() -> None:
+    """Install HMI releases from USB drives (hpc-releases/ at the drive's root)."""
+    updater = Path("/usr/local/sbin/hpc-usb-update")
+    install_root_file(bundle_directory() / "bin" / "hpc-usb-update.py", updater, 0o755)
+    # This installer has just replaced the app, so a release staged from a drive
+    # before it is stale: left in place, the next boot would offer it again.
+    shutil.rmtree("/var/lib/hpc-hmi/update/stage", ignore_errors=True)
+    # The breaking changes between releases, which the updater warns about. Optional.
+    changes = bundle_directory() / "BREAKING_CHANGES.json"
+    if changes.is_file():
+        install_root_file(changes, Path("/usr/local/share/hpc-hmi/breaking-changes.json"), 0o644)
+
+    units = {
+        # After the app: at boot a drive that is already plugged in is seen long
+        # before the app starts, and the scan must wait for the app's mount rather
+        # than mount the drive read-only itself (the app then can't log to it).
+        "hpc-usb-update@.service": f"""[Unit]
+Description=Check USB drive %I for an HMI release
+After=hmi.service
+
+[Service]
+Type=oneshot
+ExecStart={updater} --scan /dev/%I
+""",
+        # Started by the panel creating /run/hpc-update/install.
+        "hpc-usb-update-apply.service": f"""[Unit]
+Description=Install the HMI release copied from a USB drive
+
+[Service]
+Type=oneshot
+ExecStart={updater} --apply
+TimeoutStartSec=300
+""",
+        "hpc-usb-update-apply.path": """[Unit]
+Description=Watch for the panel asking to install an HMI release
+
+[Path]
+PathExists=/run/hpc-update/install
+
+[Install]
+WantedBy=multi-user.target
+""",
+        # Ordered before the install service, not its .path: a path unit comes
+        # before basic.target, and systemd would break that cycle by dropping the
+        # .path. A request seen early waits for this instead.
+        "hpc-usb-update-boot.service": f"""[Unit]
+Description=Recover from an interrupted HMI update
+After=local-fs.target
+Before=hmi.service hpc-usb-update-apply.service
+
+[Service]
+Type=oneshot
+ExecStart={updater} --boot
+
+[Install]
+WantedBy=multi-user.target
+""",
+    }
+    for name, text in units.items():
+        Path("/etc/systemd/system", name).write_text(text, encoding="utf-8")
+
+    # vfat only: the app's log drive code mounts nothing else.
+    Path("/etc/udev/rules.d/99-hpc-usb-update.rules").write_text(
+        'ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_TYPE}=="vfat", '
+        'TAG+="systemd", ENV{SYSTEMD_WANTS}+="hpc-usb-update@%k.service"\n',
+        encoding="utf-8",
+    )
+
+    run(["systemctl", "daemon-reload"])
+    run(["systemctl", "enable", "hpc-usb-update-apply.path", "hpc-usb-update-boot.service"])
+    run(["udevadm", "control", "--reload-rules"])
+
+
 def configure_touchscreen_udev() -> None:
     rules_path = Path("/etc/udev/rules.d/99-touchscreen.rules")
     rules_path.write_text(
@@ -612,6 +719,12 @@ StandardError=journal
 [Install]
 WantedBy=multi-user.target
 """
+    # The release's hmi.service is the one USB updates install, so use it when the
+    # payload has one (it adds the log and USB-drive directories and capabilities).
+    release_service = app_dir / "hmi.service"
+    if release_service.is_file():
+        service_text = release_service.read_text(encoding="utf-8")
+        logging.info("Using the release's hmi.service: %s", release_service)
     Path("/etc/systemd/system/hmi.service").write_text(service_text, encoding="utf-8")
 
     autologin_dir = Path("/etc/systemd/system/getty@tty1.service.d")
@@ -675,6 +788,9 @@ def provision() -> None:
     configure_touchscreen_udev()
     configure_boot(app_dir)
     run([command_path("python3"), str(bundle_directory() / "install_hmi_network.py"), "--install"])
+    configure_network_access()
+    configure_gateway_ports()
+    configure_usb_update()
     configure_legacy_user_cleanup()
 
     marker_dir = Path("/var/lib/hpc-hmi")
