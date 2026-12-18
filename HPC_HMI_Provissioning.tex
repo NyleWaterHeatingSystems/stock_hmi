@@ -48,15 +48,11 @@ If your HPC HMI provisioning media is lost, damaged, or otherwise unusable, crea
 The USB drive is now ready to provision an HPC HMI.
 
 \newpage
-\section*{Maintaining The Stock\_HMI repo}
+\section*{Maintaining The stock-hmi repo}
 \begin{enumerate}
 	\item git clone the repo
-	\item cd stock\_HMI
-	\item python3 stock-hmi.py --update
-	
-	\item 	additional Debian packages should be added to debs folder.
-	        installation will be automatic. 
-	
+	\item cd stock-hmi
+	\item python3 stock-hmi.py --update	
 	\item git status
 	\item add any updated sources git add .
 	\item git commit -m "update sources"
@@ -64,6 +60,8 @@ The USB drive is now ready to provision an HPC HMI.
 	\end{enumerate}
 
 	The provisioners will now have the most current sources to the HMI software
+\section*{Maintenance Troubleshooting}
+    A run log of the most recent attempt at installation in written to the usb stick, under install.log should anything fail in the installation process review the log. 
 
 \newpage
 	\section*{Updating the HMI:}
