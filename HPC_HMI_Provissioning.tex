@@ -21,8 +21,8 @@ Providing power to the HMI should start the HMI. When it is fully loaded, you wi
 Insert the HPC HMI provisional media into any of the available USB type A connectors. The USB stick will auto mount. Select open,  then double tap on the "stock-hmi" application. 
 
 The application will run, and the HMI will reboot in the process. When it is complete, you will see the HPC HMI Graphical user interface. 
+\section{Remove the USB Stick.}
 
-Remove your HPC HMI provisional media.
 \newpage
 \section*{Creating Replacement HMI Provisioning Media}
 
@@ -37,9 +37,9 @@ If your HPC HMI provisioning media is lost, damaged, or otherwise unusable, crea
 	
 	\item Select \textbf{Download ZIP}, then extract the downloaded ZIP file.
 	
-	\item Open the extracted folder and navigate to the \texttt{BOOKWORM} directory.
+	\item Open the extracted folder and navigate to the \texttt{USB\_STICK} directory.
 	
-	\item copy \emph{contents} of the \texttt{TRIXIE} directory to the top level of the USB drive.
+	\item copy \emph{contents} of the \texttt{USB\_STICK} directory to the top level of the USB drive.
 	
 	\item Safely eject the USB drive.
 	
@@ -54,7 +54,7 @@ The USB drive is now ready to provision an HPC HMI.
 	\item cd stock\_HMI
 	\item python3 stock-hmi.py --update
 	
-	\item 	additional debian packages should be added to debs folder.
+	\item 	additional Debian packages should be added to debs folder.
 	        installation will be automatic. 
 	
 	\item git status
@@ -63,5 +63,13 @@ The USB drive is now ready to provision an HPC HMI.
 	\item git push
 	\end{enumerate}
 
-	The provissers will now have the most current sources to the HMI software
+	The provisioners will now have the most current sources to the HMI software
+
+\newpage
+	\section*{Updating the HMI:}
+	Note: as of v2.0.22, only fat32 file systems are permitted to update the HMI.\\
+	Copy the "hpc-releases" folder to the root of your fat32 usb stick. 
+	Safely remove your USB media.\\
+	Insert the USB media to the HMI. \\Within 60 seconds, you should see a prompt on the HMI to update the HPC software with whatever version is in hpc-releases/CURRENT.\\Read the prompts, and proceed accordingly. 
+	
 \end{document}
