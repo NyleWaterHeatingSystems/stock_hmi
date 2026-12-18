@@ -10,9 +10,8 @@ and run `stock-hmi.py`.
 2. Insert the stick into the HMI.
 3. Run `stock-hmi.py` (double-click it on the HMI desktop).
 
-The script opens its own terminal, re-runs itself as root through passwordless
-`sudo`, installs everything, and reboots the HMI. After the reboot the HPC GUI
-loads.
+The script opens its own terminal, runs and installs everything, then reboots the HMI.   
+After the reboot the HPC GUI loads.
 
 ## Package structure
 
@@ -38,7 +37,7 @@ USB_STICK/
 | Path | Purpose |
 | --- | --- |
 | `stock-hmi.py` | The installer, and the only thing to run. |
-| `BREAKING_CHANGES.json` | Changes that break things between releases. Installed on the HMI for the USB updater, which uses it to warn about them. |
+| `BREAKING_CHANGES.json` | A Change Log that warns about things which may break |
 | `HPC_HMI_Provissioning.pdf` | Provisioning instructions. |
 | `hpc-releases/` | The HMI release, laid out as in the hpc-releases repo. `CURRENT` names the folder in `versions/` to install. Each version folder has the app (`hmi_<release>.bin`), `assets/`, `manifest.json`, `hmi.service`, `hmi-networkmanager.rules`, `hpc-usb-update.py`, and the control/iot firmware. Don't rename this folder: the HMI's USB updater looks for it by name. |
 | `PROVISIONING/debs/` | Offline Trixie arm64 packages that get installed. |
@@ -75,7 +74,7 @@ folder. Some changes can only be applied with a full kit run of
 
 ## Logs
 
-- Each run writes `PROVISIONING/installation_log<date>.log` on the stick.
+- Each run writes `PROVISIONING/installation_log<date>.log` on the usb stick.
 - The output shown on screen during the latest run is saved to `install.log` at the stick's root.
 - The HMI keeps a copy of the log in `/var/log/hpc-stock-installer.log`.
 
@@ -102,5 +101,5 @@ add its file name and SHA-256 to `TRIXIE_DEBS` in `stock-hmi.py`.
 
 ## Requirements and security
 
-- A stock EDATEC image with a login user that has passwordless sudo (`pi` on the EDATEC image).
+- A NYLE HMI image with a login user that has passwordless sudo (`pi` on the disk image).
 - The provisioning script stores no plain-text passwords: only a salted SHA-512 hash of the `nwhs` password.
