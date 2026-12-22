@@ -1,9 +1,3 @@
-## Stock HMI Provisioner for the EDATEC ED-HMI2220-070C
-
-This USB kit turns a stock EDATEC ED-HMI2220-070C (Debian 13 Trixie, arm64) into
-an HPC HMI. It needs no input: copy the kit to a USB stick, plug it into the HMI,
-and run `stock-hmi.py`.
-
 ## Usage
 
 1. Copy the contents of `USB_STICK/` to the root of a USB stick.
@@ -79,9 +73,7 @@ folder. Some changes can only be applied with a full kit run of
 - The HMI keeps a copy of the log in `/var/log/hpc-stock-installer.log`.
 
 ## Maintainer commands
-
-These don't need root:
-
+Doesn't require root, but may require network connectivity
 ```bash
 python3 stock-hmi.py --update
 ```
@@ -96,10 +88,4 @@ python3 stock-hmi.py --check-debs
 Checks `PROVISIONING/debs/` against Trixie. When run on the HMI, it also checks
 versions and dependencies against the installed system.
 
-To add or update a package, download the `.deb` from Debian's trixie archive and
-add its file name and SHA-256 to `TRIXIE_DEBS` in `stock-hmi.py`.
 
-## Requirements and security
-
-- A NYLE HMI image with a login user that has passwordless sudo (`pi` on the disk image).
-- The provisioning script stores no plain-text passwords: only a salted SHA-512 hash of the `nwhs` password.
